@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.signal_backend.mapper.SignedPreKeyMapper">
+
+    <insert id="upsertSignedPreKey" parameterType="com.example.signal_backend.entity.SignedPreKey">
+        INSERT INTO signed_pre_keys(user_id, device_id, signed_pre_key_id, public_key, signature)
+        VALUES (#{userId}, #{deviceId}, #{signedPreKeyId}, #{publicKey}, #{signature})
+        ON DUPLICATE KEY UPDATE
+        public_key = VALUES(public_key),
+        signature = VALUES(signature),
+        created_at = NOW()
+    </insert>
+
+    <select id="findLatestByUserIdAndDeviceId" resultType="com.example.signal_backend.entity.SignedPreKey">
+        SELECT id, user_id, device_id, signed_pre_key_id, public_key, signature, created_at
+        FROM signed_pre_keys
+        WHERE user_id = #{userId}
+          AND device_id = #{deviceId}
+        ORDER BY created_at DESC, id DESC
+        LIMIT 1
+    </select>
+</mapper>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.signal_backend.mapper.IdentityKeyMapper">
+
+    <insert id="upsertIdentityKey" parameterType="com.example.signal_backend.entity.IdentityKey">
+        INSERT INTO identity_keys(user_id, device_id, identity_key_public)
+        VALUES (#{userId}, #{deviceId}, #{identityKeyPublic})
+        ON DUPLICATE KEY UPDATE
+        identity_key_public = VALUES(identity_key_public),
+        created_at = NOW()
+    </insert>
+
+    <select id="findByUserIdAndDeviceId" resultType="com.example.signal_backend.entity.IdentityKey">
+        SELECT id, user_id, device_id, identity_key_public, created_at
+        FROM identity_keys
+        WHERE user_id = #{userId}
+          AND device_id = #{deviceId}
+        LIMIT 1
+    </select>
+</mapper>

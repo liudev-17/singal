@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.signal_backend.mapper.MessageMapper">
+
+    <insert id="insertMessage" parameterType="com.example.signal_backend.entity.Message"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO messages(client_message_id,
+                             sender_user_id,
+                             receiver_user_id,
+                             sender_device_id,
+                             receiver_device_id,
+                             message_type,
+                             cipher_text,
+                             message_version,
+                             status)
+        VALUES (#{clientMessageId},
+                #{senderUserId},
+                #{receiverUserId},
+                #{senderDeviceId},
+                #{receiverDeviceId},
+                #{messageType},
+                #{cipherText},
+                #{messageVersion},
+                #{status})
+    </insert>
+
+    <select id="findOfflineSentMessages" resultType="com.example.signal_backend.entity.Message">
+        SELECT id,
+               client_message_id,
+               sender_user_id,
+               receiver_user_id,
+               sender_device_id,
+               receiver_device_id,
+               message_type,
+               cipher_text,
+               message_version,
+               status,
+               server_received_at,
+               delivered_at,
+               pulled_at,
+               created_at
+        FROM messages
+        WHERE receiver_user_id = #{receiverUserId}
+          AND status = #{status}
+        ORDER BY server_received_at ASC, id ASC
+    </select>
+
+    <update id="updateStatusByIds">
+        UPDATE messages
+        SET status = #{toStatus},
+            pulled_at = NOW()
+        WHERE status = #{fromStatus}
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <select id="findConversationSummaries" resultType="com.example.signal_backend.dto.conversation.ConversationResponse">
+        SELECT p.peer_user_id                                       AS peer_user_id,
+               u.username                                           AS peer_username,
+               u.nickname                                           AS peer_nickname,
+               m.cipher_text                                        AS last_message,
+               m.message_type                                       AS last_message_type,
+               m.server_received_at                                 AS last_message_time
+        FROM (
+                 SELECT DISTINCT
+                     CASE
+                         WHEN sender_user_id = #{userId} THEN receiver_user_id
+                         ELSE sender_user_id
+                         END AS peer_user_id
+                 FROM messages
+                 WHERE sender_user_id = #{userId}
+                    OR receiver_user_id = #{userId}
+             ) p
+                 JOIN messages m
+                      ON m.id = (
+                          SELECT m2.id
+                          FROM messages m2
+                          WHERE (m2.sender_user_id = #{userId} AND m2.receiver_user_id = p.peer_user_id)
+                             OR (m2.receiver_user_id = #{userId} AND m2.sender_user_id = p.peer_user_id)
+                          ORDER BY m2.server_received_at DESC, m2.id DESC
+                          LIMIT 1
+                          )
+                 JOIN users u ON u.id = p.peer_user_id
+        ORDER BY m.server_received_at DESC, m.id DESC
+    </select>
+
+    <select id="findHistoryMessages" resultType="com.example.signal_backend.entity.Message">
+        SELECT id,
+               client_message_id,
+               sender_user_id,
+               receiver_user_id,
+               sender_device_id,
+               receiver_device_id,
+               message_type,
+               cipher_text,
+               message_version,
+               status,
+               server_received_at,
+               delivered_at,
+               pulled_at,
+               created_at
+        FROM messages
+        WHERE (sender_user_id = #{userId} AND receiver_user_id = #{peerUserId})
+           OR (sender_user_id = #{peerUserId} AND receiver_user_id = #{userId})
+        ORDER BY server_received_at ASC, id ASC
+    </select>
+</mapper>

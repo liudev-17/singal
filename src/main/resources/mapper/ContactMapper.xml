@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.signal_backend.mapper.ContactMapper">
+
+    <insert id="insertContact" parameterType="com.example.signal_backend.entity.Contact"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO contacts(user_id, contact_user_id, remark)
+        VALUES (#{userId}, #{contactUserId}, #{remark})
+    </insert>
+
+    <select id="findByUserAndContact" resultType="com.example.signal_backend.entity.Contact">
+        SELECT id,
+               user_id,
+               contact_user_id,
+               remark,
+               created_at
+        FROM contacts
+        WHERE user_id = #{userId}
+          AND contact_user_id = #{contactUserId}
+        LIMIT 1
+    </select>
+
+    <select id="findByUserId" resultType="com.example.signal_backend.dto.contact.ContactResponse">
+        SELECT c.id,
+               c.user_id,
+               c.contact_user_id,
+               c.remark,
+               c.created_at,
+               u.username AS contact_username,
+               u.nickname AS contact_nickname,
+               u.avatar_url AS contact_avatar_url
+        FROM contacts c
+                 JOIN users u ON u.id = c.contact_user_id
+        WHERE c.user_id = #{userId}
+        ORDER BY c.created_at DESC, c.id DESC
+    </select>
+</mapper>

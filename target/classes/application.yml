@@ -1,0 +1,27 @@
+server:
+        port: 8080
+
+spring:
+        application:
+                name: signal_backend
+        datasource:
+                url: jdbc:mysql://127.0.0.1:3306/signal_backend?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false
+                username: root
+                password: 123456
+                driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis:
+        mapper-locations: classpath:/mapper/*.xml
+        type-aliases-package: com.example.signal_backend.entity
+        configuration:
+                map-underscore-to-camel-case: true
+
+logging:
+        level:
+                root: info
+                com.example.signal_backend: debug
+                org.springframework.jdbc.core: debug
+
+jwt:
+        secret: signal-backend-stage2-secret-key-please-change
+        expire-seconds: 604800
